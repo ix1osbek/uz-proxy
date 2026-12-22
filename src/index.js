@@ -18,6 +18,7 @@ app.get('/health', (req, res) => {
 app.post('/api/v1/proxy', async (req, res) => {
     const {url, method = 'GET', headers, body} = req.body ?? {}
     const proxyKey = req.get('x-proxy-key')
+    res.set('X-Proxy-Error', '1')
 
     if (!proxyKey || proxyKey !== VALID_PROXY_KEY) {
         return res.status(401).json({
@@ -61,6 +62,7 @@ app.post('/api/v1/proxy', async (req, res) => {
             maxRedirects: 0,
             validateStatus: () => true
         })
+        res.removeHeader('X-Proxy-Error')
         const headerNames = ['set-cookie', 'x-flow-id', 'content-type']
 
         for (const name of headerNames) {
@@ -70,9 +72,10 @@ app.post('/api/v1/proxy', async (req, res) => {
         }
         res.status(response.status).send(response.data)
     } catch (e) {
-        console.error(e.message)
+        console.error(e.code, e.message)
         res.status(502).json({
-            error: 'not connect to the site'
+            error: 'not connect to the site',
+            code: e.code
         })
     }
 })
