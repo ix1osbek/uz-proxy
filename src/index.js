@@ -1,4 +1,5 @@
 import express from 'express'
+import axios from "axios"
 
 const app = express()
 app.use(express.json())
@@ -11,7 +12,7 @@ app.get('/health', (req, res) => {
     })
 })
 
-app.post('/api/v1/proxy', (req, res) => {
+app.post('/api/v1/proxy', async (req, res) => {
     const {url, method = 'GET', headers, body} = req.body ?? {}
     const proxyKey = req.get('x-proxy-key')
 
@@ -45,12 +46,15 @@ app.post('/api/v1/proxy', (req, res) => {
             error: 'host not permitted'
         })
     }
-    res.status(200).json({
-        method,
-        url,
-        headers,
-        body
+
+
+    const response = await axios({
+        url: url,
+        maxRedirects: 0,
+        validateStatus: () => true
     })
+
+    res.status(response.status).send(response.data)
 })
 
 
