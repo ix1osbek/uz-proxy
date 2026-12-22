@@ -48,22 +48,30 @@ app.post('/api/v1/proxy', async (req, res) => {
     }
 
 
-    const response = await axios({
-        url: url,
-        method,
-        headers,
-        data: body,
-        maxRedirects: 0,
-        validateStatus: () => true
-    })
-    const headerNames = ['set-cookie', 'x-flow-id', 'content-type']
+    try {
+        const response = await axios({
+            url: url,
+            method,
+            headers,
+            data: body,
+            timeout: 20000,
+            maxRedirects: 0,
+            validateStatus: () => true
+        })
+        const headerNames = ['set-cookie', 'x-flow-id', 'content-type']
 
-    for (const name of headerNames) {
-        if (response.headers[name]) {
-            res.set(name, response.headers[name])
+        for (const name of headerNames) {
+            if (response.headers[name]) {
+                res.set(name, response.headers[name])
+            }
         }
+        res.status(response.status).send(response.data)
+    } catch (e) {
+        console.error(e.message)
+        res.status(502).json({
+            error: 'not connect to the site'
+        })
     }
-    res.status(response.status).send(response.data)
 })
 
 
