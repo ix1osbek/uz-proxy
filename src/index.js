@@ -1,5 +1,8 @@
 import express from 'express'
 import axios from "axios"
+import https from 'node:https'
+import fs from 'node:fs'
+
 
 const app = express()
 app.use(express.json())
@@ -75,6 +78,11 @@ app.post('/api/v1/proxy', async (req, res) => {
 })
 
 
-app.listen(process.env.PORT, () => {
+const options = {
+    key: fs.readFileSync('certs/key.pem'),
+    cert: fs.readFileSync('certs/cert.pem')
+}
+
+https.createServer(options, app).listen(process.env.PORT, () => {
     console.log(`Server started`)
 })
