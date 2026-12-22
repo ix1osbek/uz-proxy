@@ -4,6 +4,7 @@ const app = express()
 app.use(express.json())
 const VALID_PROXY_KEY = process.env.PROXY_KEY
 const ALLOWED_HOSTS = process.env.ALLOWED_HOSTS
+const hosts = ALLOWED_HOSTS.split(',')
 app.get('/health', (req, res) => {
     res.status(200).json({
         ok: true
@@ -24,7 +25,26 @@ app.post('/api/v1/proxy', (req, res) => {
             error: 'Url kerak'
         })
     }
+    let target
+    try {
+        target = new URL(url)
+    } catch (e) {
+        return res.status(400).json({
+            error: 'url is invalid '
+        })
+    }
 
+    if (target.protocol !== 'https:') {
+        return res.status(403).json({
+            error: 'only https'
+        })
+    }
+
+    if (!hosts.includes(target.host)) {
+        return res.status(403).json({
+            error: 'host not permitted'
+        })
+    }
     res.status(200).json({
         method,
         url,
