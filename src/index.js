@@ -23,7 +23,7 @@ app.post('/api/v1/proxy', async (req, res) => {
     }
     if (!url || url.length === 0) {
         return res.status(400).json({
-            error: 'Url kerak'
+            error: 'Url not found'
         })
     }
     let target
@@ -50,10 +50,19 @@ app.post('/api/v1/proxy', async (req, res) => {
 
     const response = await axios({
         url: url,
+        method,
+        headers,
+        data: body,
         maxRedirects: 0,
         validateStatus: () => true
     })
+    const headerNames = ['set-cookie', 'x-flow-id', 'content-type']
 
+    for (const name of headerNames) {
+        if (response.headers[name]) {
+            res.set(name, response.headers[name])
+        }
+    }
     res.status(response.status).send(response.data)
 })
 
